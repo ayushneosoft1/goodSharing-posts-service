@@ -14,9 +14,35 @@ Configure the following variables using your local environment or Kubernetes Sec
 | REDIS_PORT | Redis port |
 | NOTIFICATION_SERVICE_URL | Internal Notification Service base URL |
 | INTERNAL_EVENT_AUTH_TOKEN | Shared internal event authentication token |
+| AI_SEARCH_INTERNAL_TOKEN | Shared token for the AI Search internal API |
 | NOTIFICATION_EVENT_TIMEOUT_MS | Notification event request timeout in milliseconds |
 
 Do not commit actual secrets or credentials. Use placeholders in `.env.example`.
+
+## GS-AI-004 — AI Search Internal API
+
+The Posts Service exposes a private HTTP API for the AI Service to synchronize post data and verify semantic-search candidates.
+
+- Internal API port: `4005`.
+- Existing GraphQL API port: `4002`.
+- The AI Service accesses Posts data only through this internal HTTP API; it must not connect directly to the Posts Service database.
+- Configure the same `AI_SEARCH_INTERNAL_TOKEN` value in both services. Requests authenticate using the `x-ai-search-token` header.
+- If `AI_SEARCH_INTERNAL_TOKEN` is not configured, the internal API is disabled.
+- Keep the token in environment configuration or Kubernetes Secrets. Never commit or log its value.
+
+### Internal endpoints
+
+| Method and path | Purpose and limits |
+|---|---|
+| `GET /internal/ai-search/posts?cursor=0&limit=100` | Cursor-paginated synchronization endpoint. Maximum page size: 200. Includes deletion state so the AI Service can synchronize its index. |
+| `GET /internal/ai-search/posts/latest` | Returns at most the latest 50 non-deleted post IDs for bounded latest-post synchronization. |
+| `POST /internal/ai-search/posts/verify` | Verifies 1–100 candidate post IDs. Requires the internal token and a requester `Authorization: Bearer <JWT>` header. |
+
+The verification endpoint validates the requester's JWT and returns only posts that exist and have `is_deleted IS FALSE`.
+
+**Visibility-policy limitation:** The current verification implementation does not apply requester-specific visibility restrictions. JWT validation does not imply that user-specific visibility rules are enforced. This policy remains subject to confirmation; do not describe the endpoint as enforcing requester-specific visibility until that behavior is implemented and verified.
+
+The AI Service uses the verification endpoint to re-check candidate posts against the Posts Service source of truth before returning search results. The internal API does not replace the public GraphQL API.
 
 ## Notification Event Integration
 

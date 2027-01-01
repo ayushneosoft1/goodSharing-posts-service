@@ -8,6 +8,7 @@ import { typeDefs } from "./schema.js";
 import { resolvers } from "./resolvers.js";
 import { pool, runStartupMigrations } from "./db.js";
 import { startOutboxPublisher } from "./services/outboxPublisher.js";
+import { startAiSearchInternalApi } from "./services/aiSearchInternalApi.js";
 
 dotenv.config();
 
@@ -81,6 +82,9 @@ async function startServer() {
     });
 
     console.log("Posts Service running at http://0.0.0.0:4002/graphql");
+
+    // Start the separately authenticated AI Search internal API.
+    startAiSearchInternalApi({ pool, port: 4005, host: "0.0.0.0" });
 
     const { rows } = await pool.query(
       "SELECT to_regclass('public.outbox_events') AS table_name",

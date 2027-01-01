@@ -13,12 +13,32 @@ spec:
       labels:
         app: posts-service
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: posts-service
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           image: ayushneosoft/goodsharing-posts-service:v1.0.3
           imagePullPolicy: Always
           ports:
             - containerPort: 4002
+            - containerPort: 4005
           env:
             - name: DATABASE_URL
               valueFrom:
@@ -40,6 +60,18 @@ spec:
                 secretKeyRef:
                   name: notification-service-secret
                   key: INTERNAL_EVENT_AUTH_TOKEN
+
+            - name: AI_SEARCH_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ai-search-internal-secret
+                  key: AI_SEARCH_INTERNAL_TOKEN
+
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: main-service-secret
+                  key: JWT_SECRET
 
           volumeMounts:
             - name: db-ca-cert
