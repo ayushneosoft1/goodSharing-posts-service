@@ -7,7 +7,9 @@ spec:
   selector:
     app: posts-service
   ports:
-    - port: 4002
+    - name: graphql
+      port: 4002
       targetPort: 4002
-    - port: 4005
+    - name: ai-search-internal
+      port: 4005
       targetPort: 4005
